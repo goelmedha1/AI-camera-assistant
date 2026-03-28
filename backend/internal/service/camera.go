@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/anthropics/anthropic-sdk-go"
 
@@ -74,6 +75,20 @@ Desired Style: %s`, req.CameraModel, req.SceneDescription, req.LightingCondition
 
 	if responseText == "" {
 		return nil, fmt.Errorf("empty response from claude")
+	}
+
+	// Strip markdown code fences if Claude wraps the JSON in ```json ... ```
+	responseText = strings.TrimSpace(responseText)
+	if strings.HasPrefix(responseText, "```") {
+		// Remove opening fence (e.g. ```json or ```)
+		if idx := strings.Index(responseText, "\n"); idx != -1 {
+			responseText = responseText[idx+1:]
+		}
+		// Remove closing fence
+		if idx := strings.LastIndex(responseText, "```"); idx != -1 {
+			responseText = responseText[:idx]
+		}
+		responseText = strings.TrimSpace(responseText)
 	}
 
 	var recommendation model.RecommendResponse
