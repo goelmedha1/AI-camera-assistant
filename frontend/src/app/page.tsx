@@ -1,0 +1,68 @@
+"use client";
+
+import { useState } from "react";
+import CameraForm from "@/components/CameraForm";
+import RecommendationCard from "@/components/RecommendationCard";
+import { getRecommendation } from "@/lib/api";
+import { RecommendRequest, RecommendResponse } from "@/types";
+
+export default function Home() {
+  const [result, setResult] = useState<RecommendResponse | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSubmit(request: RecommendRequest) {
+    setIsLoading(true);
+    setError(null);
+    setResult(null);
+
+    try {
+      const data = await getRecommendation(request);
+      setResult(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  return (
+    <main className="max-w-3xl mx-auto px-4 py-12">
+      <div className="mb-10 text-center">
+        <h1 className="text-3xl font-bold text-white mb-2">
+          AI Camera Assistant
+        </h1>
+        <p className="text-gray-400">
+          Get optimal camera settings for any scene. Enter your camera and
+          describe the shot.
+        </p>
+      </div>
+
+      <div className="rounded-xl bg-gray-900 border border-gray-800 p-6 mb-8">
+        <CameraForm onSubmit={handleSubmit} isLoading={isLoading} />
+      </div>
+
+      {isLoading && (
+        <div className="text-center py-12">
+          <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-gray-600 border-t-blue-500" />
+          <p className="mt-4 text-gray-400">Analyzing your scene...</p>
+        </div>
+      )}
+
+      {error && (
+        <div className="rounded-xl bg-red-900/20 border border-red-800 p-4 mb-8">
+          <p className="text-red-400">{error}</p>
+        </div>
+      )}
+
+      {result && (
+        <div className="rounded-xl bg-gray-900 border border-gray-800 p-6">
+          <h2 className="text-xl font-semibold text-white mb-4">
+            Recommended Settings
+          </h2>
+          <RecommendationCard data={result} />
+        </div>
+      )}
+    </main>
+  );
+}
