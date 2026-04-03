@@ -18,3 +18,21 @@ export interface RecommendResponse {
   tips: string;
   summary: string;
 }
+
+export interface Camera {
+  id: number;
+  name: string;
+  brand: string;
+  type: string;
+}
+
+export interface HistoryEntry {
+  id: number;
+  camera_model: string;
+  scene_description: string;
+  lighting_conditions: string;
+  output_type: string;
+  style: string;
+  response: RecommendResponse;
+  created_at: string;
+}

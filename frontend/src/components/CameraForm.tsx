@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { RecommendRequest } from "@/types";
+import { RecommendRequest, Camera } from "@/types";
 
 const LIGHTING_OPTIONS = [
   "sunny",
@@ -30,9 +30,10 @@ const STYLE_OPTIONS = [
 interface CameraFormProps {
   onSubmit: (request: RecommendRequest) => void;
   isLoading: boolean;
+  cameras: Camera[];
 }
 
-export default function CameraForm({ onSubmit, isLoading }: CameraFormProps) {
+export default function CameraForm({ onSubmit, isLoading, cameras }: CameraFormProps) {
   const [cameraModel, setCameraModel] = useState("");
   const [sceneDescription, setSceneDescription] = useState("");
   const [lightingConditions, setLightingConditions] = useState("sunny");
@@ -60,11 +61,17 @@ export default function CameraForm({ onSubmit, isLoading }: CameraFormProps) {
           id="camera"
           type="text"
           required
+          list="camera-list"
           placeholder="e.g. DJI Osmo Action 5 Pro, Sony A7IV, iPhone 16 Pro"
           value={cameraModel}
           onChange={(e) => setCameraModel(e.target.value)}
           className="w-full rounded-lg bg-gray-800 border border-gray-700 px-4 py-2.5 text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
         />
+        <datalist id="camera-list">
+          {cameras.map((c) => (
+            <option key={c.id} value={c.name} />
+          ))}
+        </datalist>
       </div>
 
       <div>
