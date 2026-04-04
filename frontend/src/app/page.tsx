@@ -9,6 +9,7 @@ import { RecommendRequest, RecommendResponse, Camera, HistoryEntry } from "@/typ
 
 export default function Home() {
   const [result, setResult] = useState<RecommendResponse | null>(null);
+  const [cameraName, setCameraName] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [cameras, setCameras] = useState<Camera[]>([]);
@@ -23,6 +24,7 @@ export default function Home() {
     setIsLoading(true);
     setError(null);
     setResult(null);
+    setCameraName(request.camera_model);
 
     try {
       const data = await getRecommendation(request);
@@ -67,6 +69,9 @@ export default function Home() {
 
       {result && (
         <div className="rounded-xl bg-gray-900 border border-gray-800 p-6 mb-8">
+          {cameraName && (
+            <p className="text-sm text-gray-400 mb-1">{cameraName}</p>
+          )}
           <h2 className="text-xl font-semibold text-white mb-4">
             Recommended Settings
           </h2>
@@ -75,7 +80,10 @@ export default function Home() {
       )}
 
       <div className="rounded-xl bg-gray-900 border border-gray-800 p-6">
-        <QueryHistory entries={history} onSelect={setResult} />
+        <QueryHistory entries={history} onSelect={(response, camera) => {
+          setResult(response);
+          setCameraName(camera);
+        }} />
       </div>
     </main>
   );

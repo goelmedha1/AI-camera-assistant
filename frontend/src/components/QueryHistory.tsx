@@ -4,7 +4,7 @@ import { HistoryEntry, RecommendResponse } from "@/types";
 
 interface QueryHistoryProps {
   entries: HistoryEntry[];
-  onSelect: (response: RecommendResponse) => void;
+  onSelect: (response: RecommendResponse, cameraModel: string) => void;
 }
 
 export default function QueryHistory({ entries, onSelect }: QueryHistoryProps) {
@@ -17,7 +17,7 @@ export default function QueryHistory({ entries, onSelect }: QueryHistoryProps) {
         {entries.map((entry) => (
           <button
             key={entry.id}
-            onClick={() => onSelect(entry.response)}
+            onClick={() => onSelect(entry.response, entry.camera_model)}
             className="w-full text-left rounded-lg bg-gray-800 border border-gray-700 hover:border-gray-600 p-3 transition-colors cursor-pointer"
           >
             <div className="flex justify-between items-start">
