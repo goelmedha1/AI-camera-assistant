@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Image from "next/image";
 import CameraForm from "@/components/CameraForm";
 import RecommendationCard from "@/components/RecommendationCard";
 import QueryHistory from "@/components/QueryHistory";
@@ -40,8 +41,9 @@ export default function Home() {
 
   return (
     <main className="max-w-3xl mx-auto px-4 py-12">
-      <div className="mb-10 text-center">
-        <h1 className="text-3xl font-bold text-white mb-2">
+      <div className="mb-10 text-center flex flex-col items-center">
+        <Image src="/logo.png" alt="AI Camera Assistant" width={72} height={72} />
+        <h1 className="text-3xl font-bold text-white mb-2 mt-3">
           AI Camera Assistant
         </h1>
         <p className="text-gray-400">

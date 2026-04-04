@@ -4,6 +4,9 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "AI Camera Assistant",
   description: "Get optimal camera settings for any scene",
+  icons: {
+    icon: "/logo.png",
+  },
 };
 
 export default function RootLayout({
