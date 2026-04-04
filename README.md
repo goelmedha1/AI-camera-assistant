@@ -10,6 +10,9 @@ An AI-powered camera settings advisor. Input your camera model, scene conditions
 ### Response — Get AI-recommended settings
 ![Response](docs/response.png)
 
+### History — View and revisit recent queries
+![Query History](docs/history.png)
+
 ## Tech Stack
 
 - **Frontend**: Next.js (TypeScript, Tailwind CSS)
