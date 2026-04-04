@@ -5,13 +5,13 @@ An AI-powered camera settings advisor. Input your camera model, scene conditions
 ## Screenshots
 
 ### Request — Enter your camera and scene details
-![Request Form](docs/request.png?v=2)
+![Request Form](docs/request-v2.png)
 
 ### Response — Get AI-recommended settings
-![Response](docs/response.png?v=2)
+![Response](docs/response-v2.png)
 
 ### History — View and revisit recent queries
-![Query History](docs/history.png?v=2)
+![Query History](docs/history-v2.png)
 
 ## Tech Stack
 
