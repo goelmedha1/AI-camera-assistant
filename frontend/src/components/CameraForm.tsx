@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { RecommendRequest } from "@/types";
+import { RecommendRequest, Camera } from "@/types";
 
 const LIGHTING_OPTIONS = [
   "sunny",
@@ -30,10 +30,12 @@ const STYLE_OPTIONS = [
 interface CameraFormProps {
   onSubmit: (request: RecommendRequest) => void;
   isLoading: boolean;
+  cameras: Camera[];
 }
 
-export default function CameraForm({ onSubmit, isLoading }: CameraFormProps) {
+export default function CameraForm({ onSubmit, isLoading, cameras }: CameraFormProps) {
   const [cameraModel, setCameraModel] = useState("");
+  const [customCamera, setCustomCamera] = useState(false);
   const [sceneDescription, setSceneDescription] = useState("");
   const [lightingConditions, setLightingConditions] = useState("sunny");
   const [outputType, setOutputType] = useState<"photo" | "video">("video");
@@ -56,15 +58,47 @@ export default function CameraForm({ onSubmit, isLoading }: CameraFormProps) {
         <label htmlFor="camera" className="block text-sm font-medium text-gray-300 mb-1">
           Camera Model
         </label>
-        <input
-          id="camera"
-          type="text"
-          required
-          placeholder="e.g. DJI Osmo Action 5 Pro, Sony A7IV, iPhone 16 Pro"
-          value={cameraModel}
-          onChange={(e) => setCameraModel(e.target.value)}
-          className="w-full rounded-lg bg-gray-800 border border-gray-700 px-4 py-2.5 text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-        />
+        {customCamera ? (
+          <div className="flex gap-2">
+            <input
+              id="camera"
+              type="text"
+              required
+              placeholder="Enter camera model name"
+              value={cameraModel}
+              onChange={(e) => setCameraModel(e.target.value)}
+              className="flex-1 rounded-lg bg-gray-800 border border-gray-700 px-4 py-2.5 text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            />
+            <button
+              type="button"
+              onClick={() => { setCustomCamera(false); setCameraModel(""); }}
+              className="rounded-lg bg-gray-700 hover:bg-gray-600 px-3 py-2.5 text-sm text-gray-300 transition-colors"
+            >
+              Back
+            </button>
+          </div>
+        ) : (
+          <select
+            id="camera"
+            required
+            value={cameraModel}
+            onChange={(e) => {
+              if (e.target.value === "__other__") {
+                setCustomCamera(true);
+                setCameraModel("");
+              } else {
+                setCameraModel(e.target.value);
+              }
+            }}
+            className="w-full rounded-lg bg-gray-800 border border-gray-700 px-4 py-2.5 text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          >
+            <option value="" disabled>Select a camera...</option>
+            {cameras.map((c) => (
+              <option key={c.id} value={c.name}>{c.name}</option>
+            ))}
+            <option value="__other__">Other...</option>
+          </select>
+        )}
       </div>
 
       <div>

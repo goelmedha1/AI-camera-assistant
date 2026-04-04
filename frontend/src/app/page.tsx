@@ -1,24 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import CameraForm from "@/components/CameraForm";
 import RecommendationCard from "@/components/RecommendationCard";
-import { getRecommendation } from "@/lib/api";
-import { RecommendRequest, RecommendResponse } from "@/types";
+import QueryHistory from "@/components/QueryHistory";
+import { getRecommendation, getCameras, getHistory } from "@/lib/api";
+import { RecommendRequest, RecommendResponse, Camera, HistoryEntry } from "@/types";
 
 export default function Home() {
   const [result, setResult] = useState<RecommendResponse | null>(null);
+  const [cameraName, setCameraName] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cameras, setCameras] = useState<Camera[]>([]);
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
+
+  useEffect(() => {
+    getCameras().then(setCameras);
+    getHistory().then(setHistory);
+  }, []);
 
   async function handleSubmit(request: RecommendRequest) {
     setIsLoading(true);
     setError(null);
     setResult(null);
+    setCameraName(request.camera_model);
 
     try {
       const data = await getRecommendation(request);
       setResult(data);
+      // Refresh history after a new query
+      getHistory().then(setHistory);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {
@@ -39,7 +51,7 @@ export default function Home() {
       </div>
 
       <div className="rounded-xl bg-gray-900 border border-gray-800 p-6 mb-8">
-        <CameraForm onSubmit={handleSubmit} isLoading={isLoading} />
+        <CameraForm onSubmit={handleSubmit} isLoading={isLoading} cameras={cameras} />
       </div>
 
       {isLoading && (
@@ -56,13 +68,23 @@ export default function Home() {
       )}
 
       {result && (
-        <div className="rounded-xl bg-gray-900 border border-gray-800 p-6">
+        <div className="rounded-xl bg-gray-900 border border-gray-800 p-6 mb-8">
+          {cameraName && (
+            <p className="text-sm text-gray-400 mb-1">{cameraName}</p>
+          )}
           <h2 className="text-xl font-semibold text-white mb-4">
             Recommended Settings
           </h2>
           <RecommendationCard data={result} />
         </div>
       )}
+
+      <div className="rounded-xl bg-gray-900 border border-gray-800 p-6">
+        <QueryHistory entries={history} onSelect={(response, camera) => {
+          setResult(response);
+          setCameraName(camera);
+        }} />
+      </div>
     </main>
   );
 }

@@ -4,11 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"strings"
 
 	"github.com/anthropics/anthropic-sdk-go"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/medhagoel/ai-camera-assistant/backend/internal/model"
+	"github.com/medhagoel/ai-camera-assistant/backend/internal/repository"
 )
 
 const systemPrompt = `You are an expert camera settings advisor with deep knowledge of all camera models,
@@ -37,11 +40,13 @@ Important rules:
 - Consider the scene conditions when recommending settings.`
 
 type CameraService struct {
-	client anthropic.Client
+	client      anthropic.Client
+	cameraRepo  *repository.CameraRepo
+	historyRepo *repository.HistoryRepo
 }
 
-func NewCameraService(client anthropic.Client) *CameraService {
-	return &CameraService{client: client}
+func NewCameraService(client anthropic.Client, cameraRepo *repository.CameraRepo, historyRepo *repository.HistoryRepo) *CameraService {
+	return &CameraService{client: client, cameraRepo: cameraRepo, historyRepo: historyRepo}
 }
 
 func (s *CameraService) GetRecommendation(ctx context.Context, req model.RecommendRequest) (*model.RecommendResponse, error) {
@@ -50,6 +55,16 @@ Scene Description: %s
 Lighting Conditions: %s
 Output Type: %s
 Desired Style: %s`, req.CameraModel, req.SceneDescription, req.LightingConditions, req.OutputType, req.Style)
+
+	// Look up camera specs if available in our database
+	if s.cameraRepo != nil {
+		camera, err := s.cameraRepo.GetByName(ctx, req.CameraModel)
+		if err == nil && camera != nil {
+			userMsg += fmt.Sprintf("\n\nKnown Camera Specs:\n%s", formatCameraSpecs(camera))
+		} else if err != nil && err != pgx.ErrNoRows {
+			log.Printf("WARN: camera lookup failed: %v", err)
+		}
+	}
 
 	message, err := s.client.Messages.New(ctx, anthropic.MessageNewParams{
 		Model:     "claude-sonnet-4-5",
@@ -80,11 +95,9 @@ Desired Style: %s`, req.CameraModel, req.SceneDescription, req.LightingCondition
 	// Strip markdown code fences if Claude wraps the JSON in ```json ... ```
 	responseText = strings.TrimSpace(responseText)
 	if strings.HasPrefix(responseText, "```") {
-		// Remove opening fence (e.g. ```json or ```)
 		if idx := strings.Index(responseText, "\n"); idx != -1 {
 			responseText = responseText[idx+1:]
 		}
-		// Remove closing fence
 		if idx := strings.LastIndex(responseText, "```"); idx != -1 {
 			responseText = responseText[:idx]
 		}
@@ -93,11 +106,55 @@ Desired Style: %s`, req.CameraModel, req.SceneDescription, req.LightingCondition
 
 	var recommendation model.RecommendResponse
 	if err := json.Unmarshal([]byte(responseText), &recommendation); err != nil {
-		// Fallback: return raw text in summary if JSON parsing fails
 		return &model.RecommendResponse{
 			Summary: responseText,
 		}, nil
 	}
 
+	// Save to history
+	if s.historyRepo != nil {
+		if err := s.historyRepo.Save(ctx, req, recommendation); err != nil {
+			log.Printf("WARN: failed to save history: %v", err)
+		}
+	}
+
 	return &recommendation, nil
+}
+
+func formatCameraSpecs(c *model.Camera) string {
+	var parts []string
+	parts = append(parts, fmt.Sprintf("- Brand: %s", c.Brand))
+	parts = append(parts, fmt.Sprintf("- Type: %s", c.Type))
+	if c.SensorType != nil {
+		parts = append(parts, fmt.Sprintf("- Sensor: %s", *c.SensorType))
+	}
+	if c.MaxPhotoRes != nil {
+		parts = append(parts, fmt.Sprintf("- Max Photo Resolution: %s", *c.MaxPhotoRes))
+	}
+	if c.MaxVideoRes != nil {
+		parts = append(parts, fmt.Sprintf("- Max Video Resolution: %s", *c.MaxVideoRes))
+	}
+	if c.MaxFPS != nil {
+		parts = append(parts, fmt.Sprintf("- Max FPS: %d", *c.MaxFPS))
+	}
+	if c.HasAdjustableAperture {
+		if c.ApertureRange != nil {
+			parts = append(parts, fmt.Sprintf("- Aperture: Adjustable (%s)", *c.ApertureRange))
+		}
+	} else {
+		parts = append(parts, "- Aperture: Fixed")
+	}
+	if c.ISORange != nil {
+		parts = append(parts, fmt.Sprintf("- ISO Range: %s", *c.ISORange))
+	}
+	if c.ColorProfiles != nil {
+		parts = append(parts, fmt.Sprintf("- Available Color Profiles: %s", *c.ColorProfiles))
+	}
+	if c.HasNDFilter {
+		parts = append(parts, "- Has built-in ND filter")
+	}
+	if c.Stabilization != nil {
+		parts = append(parts, fmt.Sprintf("- Stabilization: %s", *c.Stabilization))
+	}
+	return strings.Join(parts, "\n")
 }

@@ -4,6 +4,7 @@
 .env.*.local
 
 # Go
+backend/server
 backend/tmp/
 *.exe
 *.exe~
